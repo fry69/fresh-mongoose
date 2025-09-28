@@ -1,9 +1,58 @@
 import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
-import mongoose from "mongoose";
+import { createRequire } from "node:module";
 
-mongoose.connect('mongodb://127.0.0.1:27017/test')
-  .then(() => console.log('Connected!'));
+const require = createRequire(import.meta.url);
+const mongoose = require("mongoose");
+
+const DEFAULT_TIMEOUT_SECONDS = 10;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('Connection timed out.'));
+    }, timeoutMs);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+(async () => {
+  try {
+    const timeoutSecondsOverride = Deno.env.get("MONGODB_TIMEOUT");
+    const parsedTimeoutSeconds = timeoutSecondsOverride
+      ? Number(timeoutSecondsOverride)
+      : NaN;
+
+    const connectionTimeoutSeconds = Number.isFinite(parsedTimeoutSeconds) && parsedTimeoutSeconds > 0
+      ? parsedTimeoutSeconds
+      : DEFAULT_TIMEOUT_SECONDS;
+
+    const connectionTimeoutMs = connectionTimeoutSeconds * 1_000;
+
+    console.log(
+      `Attempting to connect to MongoDB (timeout ${connectionTimeoutSeconds}s)...`,
+    );
+    await withTimeout(
+      mongoose.connect("mongodb://127.0.0.1:27017/test"),
+      connectionTimeoutMs,
+    );
+    console.log("Connected!");
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error);
+  } finally {
+    console.log("Connection attempt finished.");
+  }
+})();
 
 export const app = new App<State>();
 
