@@ -20,7 +20,6 @@
   ],
   "imports": {
     "fresh": "jsr:@fresh/core@^2.1.1",
-    "mongo": "npm:mongo@^0.1.0",
     "mongoose": "npm:mongoose@^8.18.2",
     "preact": "npm:preact@^10.27.2",
     "@preact/signals": "npm:@preact/signals@^2.3.1",

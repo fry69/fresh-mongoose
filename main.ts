@@ -1,11 +1,15 @@
 import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
+// import mongoose from "mongoose"; // This will not work with Vite
+
+// Workaround for using mongoose with Vite
+// Reference: https://github.com/Automattic/mongoose#importing
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const mongoose = require("mongoose");
 
-const DEFAULT_TIMEOUT_SECONDS = 10;
+const DEFAULT_TIMEOUT_SECONDS = 2;
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise((resolve, reject) => {
